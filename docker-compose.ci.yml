@@ -3,8 +3,9 @@ services:
     container_name: chubbyts-petstore-node-ci
     hostname: chubbyts-petstore-node-ci
     build:
-      dockerfile: ./docker/production/node/Dockerfile
+      dockerfile: ./docker/node/Dockerfile
       context: ./
+      target: prod
     environment:
       NODE_ENV: production
       MONGO_URI: 'mongodb://petstore:4aAUfBjDACcdZxNwJgJ6@mongo:27017/petstore?authMechanism=DEFAULT&authSource=admin'
@@ -34,7 +35,7 @@ services:
     ports:
       - '8080:8080'
     volumes:
-      - ./docker/development/keycloak/import:/opt/keycloak/data/import
+      - ./docker/keycloak/import:/opt/keycloak/data/import
   mongo:
     container_name: chubbyts-petstore-mongo-ci
     hostname: chubbyts-petstore-mongo-ci
@@ -69,7 +70,7 @@ services:
     ports:
       - '443:443'
     volumes:
-      - ./docker/development/nginx:/etc/nginx/templates
+      - ./docker/nginx:/etc/nginx/templates
     depends_on:
       - node
       - swagger-ui

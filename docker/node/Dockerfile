@@ -1,4 +1,8 @@
-FROM rockylinux/rockylinux:10.0
+ARG USER_ID=1000
+ARG GROUP_ID=1000
+
+# base: os, user, node (fnm), pnpm (corepack)
+FROM rockylinux/rockylinux:10.0 AS base
 
 SHELL ["/bin/bash", "-c"]
 
@@ -9,7 +13,6 @@ RUN dnf install -y 'dnf-command(config-manager)' \
     && dnf install -y epel-release
 
 RUN dnf install -y \
-    git \
     glibc-langpack-de \
     langpacks-de \
     libatomic \
@@ -17,29 +20,23 @@ RUN dnf install -y \
     mimalloc-devel \
     nmap-ncat \
     procps-ng \
-    sudo \
-    unzip \
-    vim \
-    zsh
+    unzip
 
 ENV TZ=Europe/Zurich
 
 RUN echo "LANG=de_CH.UTF-8" > /etc/locale.conf \
     && cp -f /usr/share/zoneinfo/${TZ} /etc/localtime
 
-COPY docker/development/node/files /
+COPY docker/node/files/base /
 
 ARG USER_ID
 ARG GROUP_ID
 
 RUN getent group ${GROUP_ID} >/dev/null || groupadd -g ${GROUP_ID} node \
     && useradd -u ${USER_ID} -g ${GROUP_ID} -s /bin/bash -M node \
-    && chown -Rf node: /home/node \
-    && echo 'node ALL=(ALL) NOPASSWD: ALL' > '/etc/sudoers.d/node'
+    && chown -Rf node: /home/node
 
 USER node
-
-ENV LD_PRELOAD=/usr/lib64/libmimalloc.so
 
 WORKDIR /home/node
 
@@ -51,6 +48,26 @@ RUN curl -fsSL https://fnm.vercel.app/install | bash -s -- --install-dir "$HOME/
     && npm install -g npm@latest \
     && npm install -g corepack@latest \
     && corepack enable pnpm
+
+ENV LD_PRELOAD=/usr/lib64/libmimalloc.so
+
+# dev: development tooling and coding agents, source gets mounted to /app
+FROM base AS dev
+
+USER root
+
+RUN dnf install -y \
+    git \
+    sudo \
+    vim \
+    zsh
+
+COPY docker/node/files/dev /
+
+RUN chown -Rf node: /home/node \
+    && echo 'node ALL=(ALL) NOPASSWD: ALL' > '/etc/sudoers.d/node'
+
+USER node
 
 RUN source ~/.bashrc \
     && set -o pipefail \
@@ -83,3 +100,40 @@ RUN source ~/.bashrc \
 WORKDIR /app
 
 CMD trap "exit $?" TERM; while :; do sleep 1; done
+
+# build: install, check, test and build the application
+FROM base AS build
+
+ARG USER_ID
+ARG GROUP_ID
+
+COPY --chown=${USER_ID}:${GROUP_ID} . /app-build
+
+WORKDIR /app-build
+
+RUN source ~/.bashrc && pnpm install
+RUN source ~/.bashrc && pnpm run cs
+RUN source ~/.bashrc && pnpm run lint
+RUN source ~/.bashrc && pnpm run test --run --coverage --no-cache
+RUN source ~/.bashrc && pnpm run build
+
+# prod: built application with production dependencies only (default target)
+FROM base AS prod
+
+ARG USER_ID
+ARG GROUP_ID
+
+COPY --chown=${USER_ID}:${GROUP_ID} --from=build /app-build/dist /app
+# pnpm-workspace.yaml is needed for pnpm settings like minimumReleaseAgeExclude to apply to the prod install as well
+COPY --chown=${USER_ID}:${GROUP_ID} --from=build /app-build/package.json /app-build/pnpm-lock.yaml /app-build/pnpm-workspace.yaml /app/
+
+WORKDIR /app
+
+RUN source ~/.bashrc \
+    && pnpm install --prod \
+    && npm uninstall -g npm
+
+# update the database schema before the server starts, the same as "pnpm db:push" within "pnpm start" in development
+CMD source ~/.bashrc \
+    && node node_modules/drizzle-kit/bin.cjs push \
+    && node bootstrap/index.js

@@ -4,8 +4,9 @@ services:
     container_name: chubbyts-petstore-node
     hostname: chubbyts-petstore-node
     build:
-      dockerfile: ./docker/development/node/Dockerfile
+      dockerfile: ./docker/node/Dockerfile
       context: ./
+      target: dev
       args:
         USER_ID: ${USER_ID:-1000}
         GROUP_ID: ${GROUP_ID:-1000}
@@ -59,7 +60,7 @@ services:
     container_name: chubbyts-petstore-node-fluentd
     hostname: chubbyts-petstore-node-fluentd
     build:
-      dockerfile: ./docker/production/node-fluentd/Dockerfile
+      dockerfile: ./docker/node-fluentd/Dockerfile
       context: ./
     user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
     environment:
@@ -86,7 +87,7 @@ services:
     ports:
       - '8080:8080'
     volumes:
-      - ./docker/development/keycloak/import:/opt/keycloak/data/import
+      - ./docker/keycloak/import:/opt/keycloak/data/import
   nginx:
     container_name: chubbyts-petstore-nginx
     hostname: chubbyts-petstore-nginx
@@ -100,7 +101,7 @@ services:
     ports:
       - '443:443'
     volumes:
-      - ./docker/development/nginx:/etc/nginx/templates
+      - ./docker/nginx:/etc/nginx/templates
     depends_on:
       - node
       - swagger-ui

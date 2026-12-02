@@ -12,7 +12,7 @@ const clientId = 'petstore';
 const username = 'petstore';
 
 const realm: Realm = JSON.parse(
-  readFileSync(new URL('../../docker/development/keycloak/import/petstore-realm.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../docker/keycloak/import/petstore-realm.json', import.meta.url), 'utf8'),
 );
 
 const resolveClientSecret = (): string => {

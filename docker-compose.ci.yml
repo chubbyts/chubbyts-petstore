@@ -3,8 +3,9 @@ services:
     container_name: chubbyts-petstore-node-ci
     hostname: chubbyts-petstore-node-ci
     build:
-      dockerfile: ./docker/production/node/Dockerfile
+      dockerfile: ./docker/node/Dockerfile
       context: ./
+      target: prod
     environment:
       NODE_ENV: production
       POSTGRES_URI: 'postgres://petstore:4aAUfBjDACcdZxNwJgJ6@postgres:5432/petstore'
@@ -15,7 +16,7 @@ services:
     depends_on:
       keycloak:
         condition: service_started
-      # the schema gets pushed on container start (see docker/production/node/Dockerfile), which needs postgres to
+      # the schema gets pushed on container start (see docker/node/Dockerfile), which needs postgres to
       # accept connections already: a fresh postgres container initializes its data directory first and refuses tcp
       # connections meanwhile
       postgres:
@@ -34,7 +35,7 @@ services:
     ports:
       - '8080:8080'
     volumes:
-      - ./docker/development/keycloak/import:/opt/keycloak/data/import
+      - ./docker/keycloak/import:/opt/keycloak/data/import
   postgres:
     container_name: chubbyts-petstore-postgres-ci
     hostname: chubbyts-petstore-postgres-ci
@@ -71,7 +72,7 @@ services:
     ports:
       - '443:443'
     volumes:
-      - ./docker/development/nginx:/etc/nginx/templates
+      - ./docker/nginx:/etc/nginx/templates
     depends_on:
       - node
       - swagger-ui

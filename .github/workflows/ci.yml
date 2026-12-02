@@ -80,11 +80,11 @@ jobs:
       # started as early as possible (and not as a job service, which cannot mount the checked out realm import nor
       # pass the "start-dev --import-realm" command), so it is up by the time the integration tests run
       - name: keycloak start
-        run: docker container run -d --name keycloak -p 8080:8080 -v ${GITHUB_WORKSPACE}/docker/development/keycloak/import:/opt/keycloak/data/import -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=TCUJyCbLtLbBc4eXYYzD9ecm -e KC_HOSTNAME=http://keycloak:8080 quay.io/keycloak/keycloak:26.7 start-dev --import-realm
+        run: docker container run -d --name keycloak -p 8080:8080 -v ${GITHUB_WORKSPACE}/docker/keycloak/import:/opt/keycloak/data/import -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=TCUJyCbLtLbBc4eXYYzD9ecm -e KC_HOSTNAME=http://keycloak:8080 quay.io/keycloak/keycloak:26.7 start-dev --import-realm
       - name: docker build
         env:
           DOCKER_BUILDKIT: 1
-        run: docker build --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -u) --build-arg BUILDKIT_INLINE_CACHE=1 -f docker/development/node/Dockerfile . -t node
+        run: docker build --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) --build-arg BUILDKIT_INLINE_CACHE=1 --target dev -f docker/node/Dockerfile . -t node
       - name: pnpm install
         run: docker container run -v ${GITHUB_WORKSPACE}:/app node /bin/bash -c 'source ~/.bashrc && pnpm install'
       - name: pnpm run cs
@@ -155,7 +155,7 @@ jobs:
       - name: keycloak start
         run: |
           echo "127.0.0.1 keycloak" | sudo tee -a /etc/hosts
-          docker container run -d --name keycloak -p 8080:8080 -v ${GITHUB_WORKSPACE}/docker/development/keycloak/import:/opt/keycloak/data/import -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=TCUJyCbLtLbBc4eXYYzD9ecm -e KC_HOSTNAME=http://keycloak:8080 quay.io/keycloak/keycloak:26.7 start-dev --import-realm
+          docker container run -d --name keycloak -p 8080:8080 -v ${GITHUB_WORKSPACE}/docker/keycloak/import:/opt/keycloak/data/import -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=TCUJyCbLtLbBc4eXYYzD9ecm -e KC_HOSTNAME=http://keycloak:8080 quay.io/keycloak/keycloak:26.7 start-dev --import-realm
       - name: checkout node
         uses: useblacksmith/setup-node@v5.0.4
         with:

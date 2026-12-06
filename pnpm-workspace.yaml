@@ -21,7 +21,7 @@ minimumReleaseAgeExclude:
   - '@chubbyts/chubbyts-negotiation@4.6.2'
   - '@chubbyts/chubbyts-pino-adapter@3.4.2'
   - '@chubbyts/chubbyts-throwable-to-error@2.4.2'
-  - '@chubbyts/chubbyts-http-node@1.2.1'
+  - '@chubbyts/chubbyts-http-node@1.2.2'
   - '@chubbyts/chubbyts-oxlint@1.0.3'
 packageExtensions:
   '@stryker-mutator/core':

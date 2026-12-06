@@ -11,6 +11,7 @@ import { and, asc, count, desc, eq } from 'drizzle-orm';
 import type * as schema from '../schema.js';
 import { pets, petsVaccinations } from '../schema.js';
 import type { Schema, TablesWithRelations } from '../repository.js';
+import { mapPersistError } from '../repository.js';
 import type { Pet, InputPetListSchema, InputPetSchema } from './model.js';
 
 export type PetQueryResult = BuildQueryResult<
@@ -93,43 +94,47 @@ export const createFindPetById =
 export const createPersistPet =
   (db: NodePgDatabase<Schema>): PersistModel<InputPetSchema> =>
   async (pet: Model<InputPetSchema>) => {
-    await db.transaction(async (transaction) => {
-      const exist =
-        (
+    await db
+      .transaction(async (transaction) => {
+        const exist =
+          (
+            await transaction
+              .select({ count: count(pets.id) })
+              .from(pets)
+              .where(eq(pets.id, pet.id))
+              .execute()
+          )[0].count !== 0;
+
+        const petInsertOrUpdate = {
+          id: pet.id,
+          createdAt: pet.createdAt,
+          updatedAt: pet.updatedAt ?? null,
+          name: pet.name,
+          tag: pet.tag ?? null,
+        };
+
+        if (!exist) {
+          await transaction.insert(pets).values([petInsertOrUpdate]).execute();
+        } else {
+          await transaction.delete(petsVaccinations).where(eq(petsVaccinations.petId, pet.id)).execute();
+          await transaction.update(pets).set(petInsertOrUpdate).where(eq(pets.id, pet.id)).execute();
+        }
+
+        if (pet.vaccinations && pet.vaccinations.length > 0) {
           await transaction
-            .select({ count: count(pets.id) })
-            .from(pets)
-            .where(eq(pets.id, pet.id))
-            .execute()
-        )[0].count !== 0;
-
-      const petInsertOrUpdate = {
-        id: pet.id,
-        createdAt: pet.createdAt,
-        updatedAt: pet.updatedAt ?? null,
-        name: pet.name,
-        tag: pet.tag ?? null,
-      };
-
-      if (!exist) {
-        await transaction.insert(pets).values([petInsertOrUpdate]).execute();
-      } else {
-        await transaction.delete(petsVaccinations).where(eq(petsVaccinations.petId, pet.id)).execute();
-        await transaction.update(pets).set(petInsertOrUpdate).where(eq(pets.id, pet.id)).execute();
-      }
-
-      if (pet.vaccinations && pet.vaccinations.length > 0) {
-        await transaction
-          .insert(petsVaccinations)
-          .values(
-            pet.vaccinations.map((vaccination) => ({
-              petId: pet.id,
-              name: vaccination.name,
-            })),
-          )
-          .execute();
-      }
-    });
+            .insert(petsVaccinations)
+            .values(
+              pet.vaccinations.map((vaccination) => ({
+                petId: pet.id,
+                name: vaccination.name,
+              })),
+            )
+            .execute();
+        }
+      })
+      .catch((error: unknown) => {
+        throw mapPersistError(error, pets);
+      });
 
     return pet;
   };

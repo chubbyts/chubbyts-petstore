@@ -16,34 +16,40 @@ describe('schema', () => {
         sqlType: column.getSQLType(),
         primary: column.primary,
         notNull: column.notNull,
+        isUnique: column.isUnique,
       })),
     ).toMatchInlineSnapshot(`
       [
         {
+          "isUnique": false,
           "name": "id",
           "notNull": true,
           "primary": true,
           "sqlType": "uuid",
         },
         {
+          "isUnique": false,
           "name": "created_at",
           "notNull": true,
           "primary": false,
           "sqlType": "timestamp",
         },
         {
+          "isUnique": false,
           "name": "updated_at",
           "notNull": false,
           "primary": false,
           "sqlType": "timestamp",
         },
         {
+          "isUnique": false,
           "name": "name",
           "notNull": true,
           "primary": false,
           "sqlType": "varchar(255)",
         },
         {
+          "isUnique": true,
           "name": "tag",
           "notNull": false,
           "primary": false,

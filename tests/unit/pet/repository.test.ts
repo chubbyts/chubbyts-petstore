@@ -13,7 +13,8 @@ import type {
   PgUpdateBuilder,
 } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, DrizzleQueryError, eq } from 'drizzle-orm';
+import { DatabaseError } from 'pg';
 import type { PgRelationalQuery, RelationalQueryBuilder } from 'drizzle-orm/pg-core/query-builders/query';
 import type { PetQueryResult } from '../../../src/pet/repository.js';
 import {
@@ -697,6 +698,143 @@ describe('repository', () => {
       expect(petsVaccinationsPgInsertBaseMocks).toHaveLength(0);
       expect(petsVaccinationsPgInsertBuilderMocks).toHaveLength(0);
       expect(transactionMocks).toHaveLength(0);
+      expect(dbMocks).toHaveLength(0);
+    });
+
+    test('insert with duplicate tag', async () => {
+      const pet: Pet = {
+        id: 'petId',
+        createdAt: new Date('2025-08-30T12:08:45.385Z'),
+        name: 'name',
+        tag: 'tag1',
+        vaccinations: [],
+      };
+
+      const databaseError = new DatabaseError('duplicate key value violates unique constraint', 0, 'error');
+      // oxlint-disable-next-line functional/immutable-data
+      databaseError.code = '23505';
+      // oxlint-disable-next-line functional/immutable-data
+      databaseError.detail = 'Key (tag)=(tag1) already exists.';
+
+      const [pgSelectBase, pgSelectBaseMocks] = useObjectMock<PgSelectBase<'pets', { count: SQL<number> }, 'partial'>>([
+        {
+          name: 'where',
+          callback: () => pgSelectBase,
+        },
+        { name: 'execute', parameters: [], return: Promise.resolve([{ count: 0 }]) },
+      ]);
+
+      const [pgSelectBuilder, pgSelectBuilderMocks] = useObjectMock<PgSelectBuilder<{ count: SQL<number> }>>([
+        {
+          name: 'from',
+          parameters: [schema.pets],
+          return: pgSelectBase,
+        },
+      ]);
+
+      const [petsPgInsertBase, petsPgInsertBaseMocks] = useObjectMock<
+        PgInsertBase<typeof schema.pets, PgQueryResultHKT, undefined, undefined>
+      >([
+        {
+          name: 'execute',
+          parameters: [],
+          return: Promise.reject(new DrizzleQueryError('insert into "pets" ...', [], databaseError)),
+        },
+      ]);
+
+      const [petsPgInsertBuilder, petsPgInsertBuilderMocks] = useObjectMock<
+        PgInsertBuilder<typeof schema.pets, PgQueryResultHKT>
+      >([
+        {
+          name: 'values',
+          parameters: [
+            [
+              {
+                id: pet.id,
+                createdAt: pet.createdAt,
+                updatedAt: null,
+                name: pet.name,
+                tag: pet.tag,
+              },
+            ],
+          ],
+          return: petsPgInsertBase,
+        },
+      ]);
+
+      const [transaction, transactionMocks] = useObjectMock<
+        PgTransaction<PgQueryResultHKT, Schema, TablesWithRelations>
+      >([
+        {
+          name: 'select',
+          parameters: [{ count: count(schema.pets.id) }],
+          return: pgSelectBuilder,
+        },
+        {
+          name: 'insert',
+          parameters: [schema.pets],
+          return: petsPgInsertBuilder,
+        },
+      ]);
+
+      const [db, dbMocks] = useObjectMock<NodePgDatabase<Schema>>([
+        {
+          name: 'transaction',
+          callback: (callback) => callback(transaction),
+        },
+      ]);
+
+      const persistPet = createPersistPet(db);
+
+      try {
+        await persistPet(pet);
+        throw new Error('expect fail');
+      } catch (e) {
+        expect({ ...(e as object) }).toMatchInlineSnapshot(`
+          {
+            "_httpError": "UnprocessableEntity",
+            "invalidParameters": [
+              {
+                "name": "tag",
+                "reason": "The value "tag1" is already used",
+              },
+            ],
+            "status": 422,
+            "title": "Unprocessable Entity",
+            "type": "https://datatracker.ietf.org/doc/html/rfc4918#section-11.2",
+          }
+        `);
+      }
+
+      expect(pgSelectBaseMocks).toHaveLength(0);
+      expect(pgSelectBuilderMocks).toHaveLength(0);
+      expect(petsPgInsertBaseMocks).toHaveLength(0);
+      expect(petsPgInsertBuilderMocks).toHaveLength(0);
+      expect(transactionMocks).toHaveLength(0);
+      expect(dbMocks).toHaveLength(0);
+    });
+
+    test('other error', async () => {
+      const pet: Pet = {
+        id: 'petId',
+        createdAt: new Date('2025-08-30T12:08:45.385Z'),
+        name: 'name',
+        vaccinations: [],
+      };
+
+      const error = new Error('other');
+
+      const [db, dbMocks] = useObjectMock<NodePgDatabase<Schema>>([
+        {
+          name: 'transaction',
+          callback: () => Promise.reject(error),
+        },
+      ]);
+
+      const persistPet = createPersistPet(db);
+
+      await expect(persistPet(pet)).rejects.toBe(error);
+
       expect(dbMocks).toHaveLength(0);
     });
   });

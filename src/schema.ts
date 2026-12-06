@@ -10,7 +10,8 @@ const baseFields = {
 export const pets = pgTable('pets', {
   ...baseFields,
   name: varchar({ length: 255 }).notNull(),
-  tag: varchar({ length: 255 }),
+  // nullable, so multiple pets without a tag are allowed
+  tag: varchar({ length: 255 }).unique('pets_tag_unique'),
 });
 
 export type PetsColumns = keyof typeof pets.$inferSelect;

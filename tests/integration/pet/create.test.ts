@@ -2,6 +2,21 @@ import fetch from 'cross-fetch';
 import { describe, expect, test } from 'vitest';
 import { getAuthorizationHeader } from '../auth.js';
 
+const createPet = async () =>
+  fetch(`${process.env.HTTP_URI}/api/pets`, {
+    method: 'POST',
+    headers: {
+      ...(await getAuthorizationHeader()),
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      name: 'create.test',
+      tag: 'create.duplicate',
+      vaccinations: [],
+    }),
+  });
+
 describe('create', () => {
   test('missing accept', async () => {
     const response = await fetch(`${process.env.HTTP_URI}/api/pets`, {
@@ -158,5 +173,32 @@ describe('create', () => {
     });
 
     expect((responseData as { id: string }).id[14]).toBe('7');
+  });
+
+  test('duplicate tag', async () => {
+    expect((await createPet()).status).toBe(201);
+
+    const response = await createPet();
+
+    expect(response.status).toBe(422);
+
+    expect(response.headers.get('content-type')).toBe('application/json');
+
+    const responseData = await response.json();
+
+    expect(responseData).toMatchInlineSnapshot(`
+      {
+        "_httpError": "UnprocessableEntity",
+        "invalidParameters": [
+          {
+            "name": "tag",
+            "reason": "The value "create.duplicate" is already used",
+          },
+        ],
+        "status": 422,
+        "title": "Unprocessable Entity",
+        "type": "https://datatracker.ietf.org/doc/html/rfc4918#section-11.2",
+      }
+    `);
   });
 });

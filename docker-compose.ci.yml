@@ -32,8 +32,9 @@ services:
       # fixed hostname, so the issuer claim is "http://keycloak:8080/realms/petstore" no matter where the token
       # gets requested from: the ci job adds "127.0.0.1 keycloak" to /etc/hosts to request tokens from the host
       KC_HOSTNAME: 'http://keycloak:8080'
+    # on the loopback interface only (every port): the credentials of this file are known, for development only
     ports:
-      - '8080:8080'
+      - '127.0.0.1:8080:8080'
     volumes:
       - ./docker/keycloak/import:/opt/keycloak/data/import
   mongo:
@@ -70,7 +71,7 @@ services:
       SWAGGER_SERVER_HOST: 'swagger-ui'
       SWAGGER_SERVER_PORT: '8080'
     ports:
-      - '443:443'
+      - '127.0.0.1:443:443'
     volumes:
       - ./docker/nginx:/etc/nginx/templates
     depends_on:

@@ -8,6 +8,7 @@ import type { Handler } from '@chubbyts/chubbyts-http-types/handler';
 import type { Response, ServerRequest } from '@chubbyts/chubbyts-http-types/message';
 import {
   bodyFactoryServiceFactory,
+  bodyLimitMiddlewareServiceFactory,
   cleanDirectoriesCommandServiceFactory,
   errorMiddlewareServiceFactory,
   generatePathServiceFactory,
@@ -181,6 +182,11 @@ describe('service-factory', () => {
       },
       {
         name: 'get',
+        parameters: ['bodyLimitMiddleware'],
+        return: async () => response,
+      },
+      {
+        name: 'get',
         parameters: ['routeMatcherMiddleware'],
         return: async () => response,
       },
@@ -195,6 +201,7 @@ describe('service-factory', () => {
         [Function],
         [Function],
         [Function],
+        [Function],
       ]
     `);
 
@@ -203,6 +210,17 @@ describe('service-factory', () => {
     );
 
     expect(handlerMocks).toHaveLength(0);
+    expect(containerMocks).toHaveLength(0);
+  });
+
+  test('bodyLimitMiddlewareServiceFactory', () => {
+    const [container, containerMocks] = useObjectMock<Container>([
+      { name: 'get', parameters: ['serverRequestHelpers'], return: {} },
+      { name: 'get', parameters: ['config'], return: { server: { requestBodyLimit: 1024 } } },
+    ]);
+
+    expect(bodyLimitMiddlewareServiceFactory(container)).toBeInstanceOf(Function);
+
     expect(containerMocks).toHaveLength(0);
   });
 

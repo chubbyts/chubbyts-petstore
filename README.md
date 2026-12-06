@@ -132,6 +132,9 @@ pnpm start
 * PUT https://localhost/api/pets/019c201f-6a83-7696-9899-50fbf7b2278d
 * DELETE https://localhost/api/pets/019c201f-6a83-7696-9899-50fbf7b2278d
 
+The request bodies are limited to 2 MB (`server.requestBodyLimit`, answered with a 413), nginx in front of the api
+allows the same (`client_max_body_size 2m`).
+
 ## Oidc (keycloak)
 
 All routes below `/api` are protected by [chubbyts-http-oidc][13], only `/ping` and `/openapi` are public.

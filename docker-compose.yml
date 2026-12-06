@@ -93,6 +93,8 @@ services:
     hostname: chubbyts-petstore-nginx
     image: nginx:1
     environment:
+      # the resolver of the container network into NGINX_LOCAL_RESOLVERS (see docker/nginx/nginx.conf.template)
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: '1'
       SERVER_PORT: '443'
       NODE_SERVER_HOST: 'node'
       NODE_SERVER_PORT: '1234'

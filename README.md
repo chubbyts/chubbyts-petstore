@@ -107,6 +107,12 @@ docker compose up -d
 docker compose exec node bash
 ```
 
+The compose files (`docker-compose.yml`, `docker-compose.ci.yml`) and their secrets (passwords, keys) are for
+development only: they are known (within this repository), so every published port listens on the loopback interface
+of the host only (`127.0.0.1`, not reachable from the network, e.g. an office or a public wifi). A production sets
+every secret itself: the api requires them from the environment, without defaults (`getRequiredEnv`, see
+[config/production.ts](config/production.ts)).
+
 ## Start
 
 ```sh

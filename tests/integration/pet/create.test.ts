@@ -123,36 +123,6 @@ describe('create', () => {
     `);
   });
 
-  test('body too large', async () => {
-    const response = await fetch(`${process.env.HTTP_URI}/api/pets`, {
-      method: 'POST',
-      headers: {
-        ...(await getAuthorizationHeader()),
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
-      // over the limit of 2 MB (server.requestBodyLimit)
-      body: JSON.stringify({ name: 'x'.repeat(2 * 1024 * 1024), vaccinations: [] }),
-    });
-
-    expect(response.status).toBe(413);
-
-    expect(response.headers.get('content-type')).toBe('application/json');
-
-    const responseData = await response.json();
-
-    expect(responseData).toMatchInlineSnapshot(`
-      {
-        "_httpError": "RequestEntityTooLarge",
-        "detail": "The body is larger than 2097152 bytes",
-        "limit": 2097152,
-        "status": 413,
-        "title": "Request Entity Too Large",
-        "type": "https://datatracker.ietf.org/doc/html/rfc2616#section-10.4.14",
-      }
-    `);
-  });
-
   test('successful', async () => {
     const response = await fetch(`${process.env.HTTP_URI}/api/pets`, {
       method: 'POST',

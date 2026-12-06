@@ -31,7 +31,6 @@ import {
 } from '../src/pet/service-factory.js';
 import {
   bodyFactoryServiceFactory,
-  bodyLimitMiddlewareServiceFactory,
   cleanDirectoriesCommandServiceFactory,
   errorMiddlewareServiceFactory,
   generatePathServiceFactory,
@@ -78,8 +77,6 @@ export type Config = {
     host: string;
     port: number;
     baseUrl?: string;
-    /** the body of a request (e.g. json) at most, in bytes */
-    requestBodyLimit: number;
     requestBodyTimeoutMs?: number;
     responseSendTimeoutMs?: number;
   };
@@ -129,7 +126,6 @@ export const configFactory = (env: string): Config => {
         ['acceptNegotiationMiddleware', acceptNegotiationMiddlewareServiceFactory()],
         ['apiErrorMiddleware', apiErrorMiddlewareServiceFactory()],
         ['bodyFactory', bodyFactoryServiceFactory],
-        ['bodyLimitMiddleware', bodyLimitMiddlewareServiceFactory],
         ['cleanDirectoriesCommand', cleanDirectoriesCommandServiceFactory],
         ['contentTypeNegotiationMiddleware', contentTypeNegotiationMiddlewareServiceFactory()],
         ['corsMiddleware', corsMiddlewareServiceFactory()],
@@ -225,8 +221,6 @@ export const configFactory = (env: string): Config => {
       host: getRequiredEnv('SERVER_HOST'),
       port: parseInt(getRequiredEnv('SERVER_PORT'), 10),
       baseUrl: process.env.SERVER_BASE_URL || undefined,
-      // keep the reverse proxy limit (client_max_body_size) not below
-      requestBodyLimit: 2 * 1024 * 1024,
       requestBodyTimeoutMs: undefined,
       responseSendTimeoutMs: undefined,
     },

@@ -45,8 +45,15 @@ import type { CleanDirectoriesCommand } from './command.js';
 import { createOpenApiHandler, createPingHandler } from './handler.js';
 import * as schema from './schema.js';
 import type { Schema } from './repository.js';
+import { createBodyLimitMiddleware } from './body-limit.js';
 
 extendZodWithOpenApi(z);
+
+export const bodyLimitMiddlewareServiceFactory = (container: Container): Middleware =>
+  createBodyLimitMiddleware(
+    container.get<ServerRequestHelpers>('serverRequestHelpers'),
+    container.get<Config>('config').server.requestBodyLimit,
+  );
 
 export const bodyFactoryServiceFactory = (): BodyFactory => createBodyFactory();
 
@@ -93,7 +100,7 @@ export const matchServiceFactory = (container: Container): Match =>
 export const middlewaresServiceFactory = (container: Container): Array<Middleware> => {
   const m = (name: string) => createLazyMiddleware(container, name);
 
-  return [m('errorMiddleware'), m('corsMiddleware'), m('routeMatcherMiddleware')];
+  return [m('errorMiddleware'), m('corsMiddleware'), m('bodyLimitMiddleware'), m('routeMatcherMiddleware')];
 };
 
 export const openApiHandlerServiceFactory = (container: Container) =>

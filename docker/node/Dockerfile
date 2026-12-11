@@ -6,6 +6,9 @@ FROM rockylinux/rockylinux:10 AS base
 
 SHELL ["/bin/bash", "-c"]
 
+# the default of 3 parallel downloads lets a single slow file stall dnf
+RUN echo 'max_parallel_downloads=10' >> /etc/dnf/dnf.conf
+
 RUN dnf upgrade -y --refresh
 
 RUN dnf install -y 'dnf-command(config-manager)' \

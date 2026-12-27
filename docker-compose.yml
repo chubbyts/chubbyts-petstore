@@ -26,14 +26,14 @@ services:
     ports:
       - '127.0.0.1:1235:1235'
     volumes:
-      - ${PWD}:/app
+      - .:/app
       - $SSH_AUTH_SOCK:/ssh-agent
       # bash
-      - ${PWD}/.home/.bash_docker:/home/node/.bash_docker
-      - ${PWD}/.home/.bash_history:/home/node/.bash_history
+      - ./.home/.bash_docker:/home/node/.bash_docker
+      - ./.home/.bash_history:/home/node/.bash_history
       # zsh
-      - ${PWD}/.home/.zsh_docker:/home/node/.zsh_docker
-      - ${PWD}/.home/.zsh_history:/home/node/.zsh_history
+      - ./.home/.zsh_docker:/home/node/.zsh_docker
+      - ./.home/.zsh_history:/home/node/.zsh_history
       # git
       - ~/.gitconfig:/home/node/.gitconfig
       - ~/.gitignore:/home/node/.gitignore
@@ -42,18 +42,18 @@ services:
       # npm
       - ~/.npmrc:/home/node/.npmrc
       # antigravity - coding agent (shares ~/.gemini with gemini, see below)
-      - ${PWD}/.home/.config/antigravity:/home/node/.config/antigravity
+      - ./.home/.config/antigravity:/home/node/.config/antigravity
       # claude - coding agent
-      - ${PWD}/.home/.claude:/home/node/.claude
+      - ./.home/.claude:/home/node/.claude
       # codex - coding agent
-      - ${PWD}/.home/.codex:/home/node/.codex
+      - ./.home/.codex:/home/node/.codex
       # gemini - coding agent (incl. antigravity: ~/.gemini/antigravity-cli, ~/.gemini/config)
-      - ${PWD}/.home/.gemini:/home/node/.gemini
+      - ./.home/.gemini:/home/node/.gemini
       # opencode - coding agent
-      - ${PWD}/.home/.config/opencode:/home/node/.config/opencode
-      - ${PWD}/.home/.local/share/opencode:/home/node/.local/share/opencode
+      - ./.home/.config/opencode:/home/node/.config/opencode
+      - ./.home/.local/share/opencode:/home/node/.local/share/opencode
       # pi - coding agent
-      - ${PWD}/.home/.pi/agent:/home/node/.pi/agent
+      - ./.home/.pi/agent:/home/node/.pi/agent
     depends_on:
       - mongo
       - keycloak
@@ -71,7 +71,7 @@ services:
       OPENSEARCH_PASSWORD: 't9V02zfj!NMj?LugFsOi'
       OPENSEARCH_SSL_VERIFY: 'false'
     volumes:
-      - ${PWD}/var/log:/app/var/log
+      - ./var/log:/app/var/log
     depends_on:
       - opensearch
   keycloak:
